@@ -32,7 +32,8 @@ def texbin():
     for pat in ("/usr/local/texlive/*/bin/*", "/opt/texlive/*/bin/*", os.path.expanduser("~/texlive/*/bin/*"),
                 os.path.join(os.path.dirname(here), "texlive/bin/*")):
         cands += sorted(glob.glob(pat), reverse=True)
+    executable = "xelatex.exe" if os.name == "nt" else "xelatex"
     for d in cands:
-        if d and os.path.exists(os.path.join(d, "xelatex")):
+        if d and os.path.isfile(os.path.join(d, executable)):
             return d
     return None
