@@ -602,23 +602,23 @@ class TexMath:
                     if m:
                         dims.append((int(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4))))
             pdf = os.path.join(d, "f.pdf")
-            doc = pymupdf.open(pdf) if os.path.exists(pdf) else None
-            if None in errs or doc is None or len(dims) != len(latexes) or doc.page_count != len(dims):
-                if len(latexes) == 1:
-                    out[latexes[0]] = {"error": errs.get(None) or errs.get(0) or "TeX run failed"}
-                    return out
-                bad = None                                   # the batch broke down: one by one
-                for s in latexes:
-                    out.update(self._compile([s]))
-                return out
-            for pg, (i, wd, ht, dp) in enumerate(dims):
-                s = latexes[i]
-                if i in errs:
-                    out[s] = {"error": errs[i]}
-                    continue
-                g, rl = _read_page(doc[pg], wd, ht, dp)
-                out[s] = {"glyphs": g, "rules": rl, "wd": wd / PT, "ht": ht / PT, "dp": dp / PT,
-                          "warn": warns.get(i, [])}
+            if None not in errs and len(dims) == len(latexes) and os.path.exists(pdf):
+                with pymupdf.open(pdf) as doc:
+                    if doc.page_count == len(dims):
+                        for pg, (i, wd, ht, dp) in enumerate(dims):
+                            s = latexes[i]
+                            if i in errs:
+                                out[s] = {"error": errs[i]}
+                                continue
+                            g, rl = _read_page(doc[pg], wd, ht, dp)
+                            out[s] = {"glyphs": g, "rules": rl, "wd": wd / PT, "ht": ht / PT, "dp": dp / PT,
+                                      "warn": warns.get(i, [])}
+                        return out
+
+        if len(latexes) == 1:
+            return {latexes[0]: {"error": errs.get(None) or errs.get(0) or "TeX run failed"}}
+        for s in latexes:
+            out.update(self._compile([s]))
         return out
 
     def prefetch(self, latexes):
