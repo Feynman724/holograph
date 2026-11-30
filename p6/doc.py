@@ -49,7 +49,7 @@ def pandoc_bin():
 
 
 def to_ast(text, fmt):
-    r = subprocess.run([pandoc_bin(), "-f", fmt, "-t", "json"], input=text, capture_output=True, text=True)
+    r = subprocess.run([pandoc_bin(), "-f", fmt, "-t", "json"], input=text, capture_output=True, encoding="utf-8")
     if r.returncode:
         raise RuntimeError("pandoc: " + r.stderr.strip())
     return json.loads(r.stdout)
