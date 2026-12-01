@@ -207,30 +207,35 @@ def split_sep(latex):
     return [tuple(p) for p in out] if len(out) > 1 else None
 
 
-def split_rel(tok, keep_first=True):
+def split_rel(tok, keep_first=True, plus_only=False):
     """A $formula$ token too wide for a line, cut before each top-level relation (=, <, \\leq, ...)
     into tokens a line can break between, as people continue a long equation on the next line.
     keep_first: not before the first relation (people keep "y = ..." together and break before a
-    later "="). Returns [tok] when there is nothing to cut."""
+    later "="). plus_only: last resort for a formula still too wide after a relation cut -- ignore
+    relations and \\left/\\right grouping, so a binary + or - becomes the break. Returns [tok] when
+    there is nothing to cut."""
     a = tok.index("$")
     b = tok.index("$", a + 1)                   # the first formula; anything after it (。 $\square$) is its tail
     latex, tail = tok[a + 1:b], tok[b + 1:]
-    ce = split_ce(latex, keep_first)
-    if ce:
-        out = [f"${q}$ " for q in ce]
-        out[-1] = out[-1].rstrip() + tail
-        return out
-    seps = split_sep(latex)
-    if seps:
-        out = [f"${q}$" + " " * k for q, k in seps]
-        out[-1] = out[-1].rstrip() + tail
-        return out
+    if plus_only:
+        latex = re.sub(r"\\(left|right)\.?", "", latex)
+    else:
+        ce = split_ce(latex, keep_first)
+        if ce:
+            out = [f"${q}$ " for q in ce]
+            out[-1] = out[-1].rstrip() + tail
+            return out
+        seps = split_sep(latex)
+        if seps:
+            out = [f"${q}$" + " " * k for q, k in seps]
+            out[-1] = out[-1].rstrip() + tail
+            return out
     cuts, plus, depth, i = [], [], 0, 0
     while i < len(latex):
         c = latex[i]
-        if c in "{([":                      # no cut inside braces or brackets: P(|Z| < 2) stays whole
+        if c in "{(" or (c == "[" and not plus_only):   # P(|Z| < 2) stays whole, unless plus_only
             depth += 1
-        elif c in "})]":
+        elif c in "})" or (c == "]" and not plus_only):
             depth -= 1
         elif latex.startswith("\\begin{", i):     # never inside an environment (matrix, cases ...)
             depth += 1
@@ -243,15 +248,17 @@ def split_rel(tok, keep_first=True):
         elif depth == 0 and i > 0 and c in "+-" and latex[:i].rstrip()[-1:] not in "=<>({[,^_&+-" and \
                 not latex[:i].rstrip().endswith(("\\le", "\\ge", "\\cdot", "\\times", "\\pm")):
             plus.append(i)                  # a binary + or -: a second choice of where to break
-        elif depth == 0 and i > 0:
+        elif depth == 0 and i > 0 and not plus_only:
             for r in RELS:
                 if latex.startswith(r, i) and not (r[0] == "\\" and latex[i + len(r):i + len(r) + 1].isalpha()):
                     cuts.append(i)
                     break
         i += 1
-    if keep_first:
+    if plus_only:
+        cuts = plus
+    elif keep_first:
         cuts = cuts[1:]
-    if not cuts and not keep_first:
+    elif not cuts:
         cuts = plus                         # no relation to break at: before a + or - (people continue "+ ...")
     if not cuts:
         return [tok]
@@ -619,15 +626,24 @@ class Doc:
                 self.undo(s)
                 self.next_area()
                 continue
-            if over_r and n == 1 and toks[0].startswith("$") and len(split_rel(toks[0], False)) > 1:
-                self.undo(s)                        # one formula wider than the line: break it at = / <
-                parts = split_rel(toks[0])
-                toks = (parts if len(parts) > 1 else split_rel(toks[0], False)) + toks[1:]
-                continue
-            if over_r and n > 1 and toks[n - 1].startswith("$") and len(split_rel(toks[n - 1])) > 1:
-                self.undo(s)                        # the formula that crosses the margin: keep its head on this line
-                toks = toks[:n - 1] + split_rel(toks[n - 1]) + toks[n:]
-                continue
+            if over_r and n == 1 and toks[0].startswith("$"):
+                parts = split_rel(toks[0])          # one formula wider than the line: break it at = / <
+                if len(parts) == 1:
+                    parts = split_rel(toks[0], False)
+                if len(parts) == 1:
+                    parts = split_rel(toks[0], False, plus_only=True)   # then at a binary + or -
+                if len(parts) > 1:
+                    self.undo(s)
+                    toks = parts + toks[1:]
+                    continue
+            if over_r and n > 1 and toks[n - 1].startswith("$"):
+                parts = split_rel(toks[n - 1])      # the formula that crosses the margin: keep its head here
+                if len(parts) == 1:
+                    parts = split_rel(toks[n - 1], False, plus_only=True)
+                if len(parts) > 1:
+                    self.undo(s)
+                    toks = toks[:n - 1] + parts + toks[n:]
+                    continue
             if over_r and n > 1:
                 self.undo(s)
                 n -= 1

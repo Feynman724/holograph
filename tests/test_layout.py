@@ -47,3 +47,12 @@ def test_a_too_wide_denominator_is_drawn_under_its_bar():
     x = out[0][:, 0]
     assert x.min() >= 0.0 - 1e-6 and x.max() <= 100.0 + 1e-6
     assert x.max() - x.min() <= 0.96 * 100 + 1e-6
+
+
+def test_a_wide_formula_can_break_at_a_plus_inside_left_right():
+    tok = r"$\sum_i a_i \left[ u^T H u + \sum_i b_i \right]$"
+    assert split_rel(tok) == [tok]                       # no relation to break at
+    parts = split_rel(tok, False, plus_only=True)
+    assert len(parts) == 2
+    assert parts[0].startswith("$" + r"\sum_i a_i [ u^T H u")
+    assert parts[1].startswith("$+ " + r"\sum_i b_i")
