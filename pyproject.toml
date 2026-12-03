@@ -1,9 +1,9 @@
 [build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
 
 [project]
-name = "holograph"
+name = "holograph-cli"
 version = "0.1.0"
 description = "Does your handwritten homework: a neural network writes a Markdown / LaTeX solution out stroke by stroke, formulas and TikZ figures included, as an iPad-style PDF or a photo of paper."
 readme = "README.md"
@@ -38,8 +38,10 @@ dependencies = [
 # the SDT code and weights (https://github.com/dailenson/SDT) and the models listed in docs/data.md.
 gpu = ["torch>=2.1", "torchvision>=0.16", "easydict", "einops", "pyyaml", "lmdb"]
 photo = ["pillow-heif"]               # glyph-sheet photos taken as HEIC
+all = ["holograph-cli[gpu,photo]"]
+
+[dependency-groups]
 dev = ["pytest"]
-all = ["holograph[gpu,photo]"]
 
 [project.urls]
 Homepage = "https://blog.oppenheimer123.xyz/projects/holograph/"
@@ -48,9 +50,10 @@ Source = "https://github.com/Feynman724/holograph"
 [project.scripts]
 holograph = "holograph.cli:main"
 
-[tool.setuptools]
-# The modules read data/ and runs/ relative to the repository: install with pip install -e .
-packages = { find = { include = ["holograph*", "p1*", "p2*", "p3*", "p6*", "p7*", "p8*", "p9*", "p10*", "p11*", "bench*"] } }
+[tool.uv.build-backend]
+# Flat layout: the CLI and the numbered research modules are all top-level packages.
+module-root = ""
+module-name = ["holograph", "p1", "p2", "p3", "p6", "p7", "p8", "p9", "p10", "p11", "bench"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -33,19 +33,30 @@ Much homework does not need to be written by hand: problems you can already solv
 
 ## Quick start
 
-You need Python 3.10+ and XeLaTeX ([TeX Live](https://tug.org/texlive/) or [MacTeX](https://tug.org/mactex/)).
+You need [uv](https://docs.astral.sh/uv/) and XeLaTeX ([TeX Live](https://tug.org/texlive/) or [MacTeX](https://tug.org/mactex/)).
 
 ```bash
-git clone https://github.com/Feynman724/holograph && cd holograph
-pip install -e .                 # editable install: the code reads data/ inside the repository
+uv tool install holograph-cli    # after the PyPI release; until then use the git URL below
 holograph download               # the 15 preset hands and the symbol glyphs, ~210 MB, once
-holograph render tests/courses/prob_zh.md --hand preset:neat --look pdf photo --out out/prob
+holograph render your_solution.md --hand preset:neat --look pdf photo --out out/prob
 ```
+
+Set `HOLOGRAPH_DATA` to a writable directory to keep presets, glyphs and personal profiles outside uv's tool directory, so they survive `uv tool upgrade`. From a source checkout, use `uv sync` and `uv run holograph ...`.
 
 You get `out/prob.pdf` (vector strokes, like an iPad export) and `out/prob_1_photo.jpg` (one photo per page).
 <p align="center"><img src="docs/assets/looks.gif" width="420" alt="The same page as an iPad export, a photo of paper, a scan-app capture and a flatbed scan"></p>
 
 `tests/courses/` has twenty example homeworks (calculus, linear algebra, probability, physics, chemistry, circuits, …) in Markdown and LaTeX.
+
+### Zero-install with uvx
+
+For a one-off command, `uvx` needs no install step:
+
+```bash
+uvx --from git+https://github.com/Feynman724/holograph holograph --version
+```
+
+`uvx` builds an isolated environment for each invocation, so set `HOLOGRAPH_DATA` when you render through it. For repeated use, `uv tool install holograph-cli` is the persistent equivalent; before the PyPI release, install from `git+https://github.com/Feynman724/holograph`. The migration is tracked in [#5](https://github.com/Feynman724/holograph/issues/5).
 
 ## Figures
 
@@ -182,14 +193,15 @@ Built on [SDT](https://github.com/dailenson/SDT) (Dai et al., CVPR 2023), [MathW
 - **字迹一致**：中文、英文、数字、公式和图中标注使用同一套字迹。15 套预设用 `--hand` 切换（最工整、工整、圆润、右斜、连笔、潦草、字大、字小等），也可以用自己的字迹建档。
 - **输出**：26 种纸张、4 种笔；照片可设置纸张、光照、卷边和折痕。预设字迹只需要 CPU。
 
-**上手**（需要 Python 3.10+ 和 XeLaTeX：TeX Live 或 MacTeX）：
+**上手**（需要 [uv](https://docs.astral.sh/uv/) 和 XeLaTeX：TeX Live 或 MacTeX）：
 
 ```bash
-git clone https://github.com/Feynman724/holograph && cd holograph
-pip install -e .            # 国内可加 -i https://pypi.tuna.tsinghua.edu.cn/simple
+uv tool install holograph-cli    # 发布到 PyPI 后；发布前用 uv tool install git+https://github.com/Feynman724/holograph
 holograph download          # 下载 15 套预设字迹和符号字形，约 210 MB，只需一次
-holograph render tests/courses/prob_zh.md --hand preset:neat --look pdf photo --out out/prob
+holograph render 作业.md --hand preset:neat --look pdf photo --out out/prob
 ```
+
+设置 `HOLOGRAPH_DATA` 可以把预设、字形和个人档案放到用户目录，升级 CLI 或清理 uv 缓存后仍然保留；从源码开发用 `uv sync` 和 `uv run holograph ...`。临时试用可直接 `uvx --from git+https://github.com/Feynman724/holograph holograph --version`。
 
 - `holograph hands`、`holograph papers` 列出字迹和纸张；`holograph render -h` 看全部选项（上面英文表格里有说明）。
 - 下载慢时，可以在浏览器里打开 [Releases](https://github.com/Feynman724/holograph/releases) 手动下载数据包，再运行 `holograph download --file <数据包>`。

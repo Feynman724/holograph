@@ -19,3 +19,19 @@ def test_texbin_prefers_override_and_falls_back_to_path(tmp_path, monkeypatch):
 
     (override / name).unlink()
     assert texbin() == str(on_path)
+
+
+def test_holograph_data_keeps_code_root_separate(tmp_path, monkeypatch):
+    import holograph.env as env
+
+    old = os.getcwd()
+    monkeypatch.setenv("HOLOGRAPH_DATA", str(tmp_path))
+    monkeypatch.setattr(env, "DATA_ROOT", str(tmp_path), raising=False)
+    try:
+        env.setup()
+        assert env.DATA == str(tmp_path)
+        assert env.ROOT != env.DATA
+        assert os.path.isdir(os.path.join(env.ROOT, "p1"))
+        assert os.getcwd() == str(tmp_path)
+    finally:
+        os.chdir(old)

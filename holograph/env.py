@@ -8,6 +8,9 @@ import os
 import sys
 
 PKG = os.path.dirname(os.path.abspath(__file__))
+# Code root and data root are separate: a uv tool install keeps the code in site-packages, while
+# presets, glyphs, profiles and caches belong in a user-owned directory that survives upgrades.
+DATA_ROOT = os.environ.get("HOLOGRAPH_DATA")
 
 
 class UserError(Exception):
@@ -27,13 +30,16 @@ def find_root():
 
 
 ROOT = None
+DATA = None
 
 
 def setup():
-    """切到仓库根目录，设好 SDT 代码位置（FN_SDT），把根目录放进 sys.path。"""
-    global ROOT
+    """把数据根目录设为工作目录，设好 SDT 代码位置（FN_SDT），把代码根目录放进 sys.path。"""
+    global ROOT, DATA
     ROOT = find_root()
-    os.chdir(ROOT)
+    DATA = os.path.abspath(os.path.expanduser(DATA_ROOT)) if DATA_ROOT else ROOT
+    os.makedirs(DATA, exist_ok=True)
+    os.chdir(DATA)
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
     if not os.environ.get("FN_SDT") and os.path.isdir(os.path.join(ROOT, "third_party/sdt")):
