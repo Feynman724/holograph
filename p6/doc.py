@@ -312,8 +312,22 @@ def parse_file(path):
 # ------------------------------------------------------------------ displayed formulas
 
 def _split_top(s, sep):
-    from p6.texmath import _split_top as st
-    return st(s, sep)
+    """Split display rows or cells outside brace groups and nested environments."""
+    parts = []
+    start = braces = environments = 0
+    for m in re.finditer(r"\\(?:(begin|end)\s*\{[^{}]+\}|.)|[{}&]", s, re.S):
+        token = m.group()
+        if token == "{":
+            braces += 1
+        elif token == "}":
+            braces -= 1
+        elif m.group(1) and braces == 0:
+            environments += 1 if m.group(1) == "begin" else -1
+        elif token == sep and braces == environments == 0:
+            parts.append(s[start:m.start()])
+            start = m.end()
+    parts.append(s[start:])
+    return parts
 
 
 def display_rows(latex):
@@ -340,9 +354,14 @@ def display_rows(latex):
         if not m2:
             return [(None, s)]
         env, body = m2.group(1), m2.group(2)
-    rows = [r.strip() for r in _split_top(body, "\\\\")]
-    rows = [re.sub(r"^\[[^\]]*\]", "", r).strip() for r in rows]       # \\[2pt]
-    rows = [r for r in rows if r]
+    if env in ("aligned", "gathered"):
+        body = re.sub(r"^\s*\[\s*[tcb]?\s*\]", "", body)
+    rows = _split_top(body, "\\\\")
+    # AMS row breaks look for the option immediately after \\ or \\*; eqnarray skips spaces.
+    space = r"\s*" if env == "eqnarray" else ""
+    row_option = rf"^{space}\*?{space}(?:\[[^\]]*\])?"
+    rows[1:] = [re.sub(row_option, "", r) for r in rows[1:]]
+    rows = [r.strip() for r in rows if r.strip()]
     out = []
     for r in rows:
         if env in ("gather", "gathered", "multline"):
