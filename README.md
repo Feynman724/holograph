@@ -201,6 +201,16 @@ holograph render tests/courses/prob_zh.md --hand preset:neat --look pdf photo --
 
 项目主页和在线演示：<https://blog.oppenheimer123.xyz/projects/holograph/>
 
+## Star History
+
+<a href="https://www.star-history.com/#Feynman724/holograph&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Feynman724/holograph&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Feynman724/holograph&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Feynman724/holograph&type=Date" />
+  </picture>
+</a>
+
 ---
 
 <p align="center">⭐ <b>Star</b> the repository if it is useful · 有用的话欢迎 Star · <a href="https://github.com/Feynman724/holograph/issues">Issues</a></p>
