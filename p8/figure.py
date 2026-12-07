@@ -72,11 +72,15 @@ def compile_fig(tex):
             log = open(os.path.join(d, "f.log"), errors="replace").read() if os.path.exists(os.path.join(d, "f.log")) else r.stdout
             err = next((ln for ln in log.split("\n") if ln.startswith("!")), "TeX failed")
             return {"error": err}
-        page = pymupdf.open(pdf)[0]
-        u = lambda x, y: (x * BP2PT, y * BP2PT)
-        glyphs = _merge_hpieces(_merge_pieces(page_glyphs(page, u)))
+        with pymupdf.open(pdf) as doc:
+            page = doc[0]
+            u = lambda x, y: (x * BP2PT, y * BP2PT)
+            raw_glyphs = page_glyphs(page, u)
+            drawings = page.get_drawings()
+            w, h = page.rect.width * BP2PT, page.rect.height * BP2PT
+        glyphs = _merge_hpieces(_merge_pieces(raw_glyphs))
         paths, masks = [], []
-        for dr in page.get_drawings():
+        for dr in drawings:
             fill, col = dr.get("fill"), dr.get("color")
             kind = dr.get("type", "s")
             if kind == "f" and fill is not None and min(fill) > 0.9:     # white fill: a background, not drawn,
@@ -120,7 +124,6 @@ def compile_fig(tex):
                 paths.append({"pts": P, "closed": bool(dr.get("closePath")) or np.hypot(*(P[0] - P[-1])) < 0.3,
                               "fill": kind in ("f", "fs"), "stroke": kind in ("s", "fs"),
                               "width": (dr.get("width") or 0.4) * BP2PT, "kind": "curve" if any(it[0] == "c" for it in dr["items"]) else "line"})
-        w, h = page.rect.width * BP2PT, page.rect.height * BP2PT
     return {"w": w, "h": h, "paths": paths, "glyphs": glyphs, "masks": masks}
 
 
