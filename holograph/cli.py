@@ -322,7 +322,9 @@ def profile_parser(sub):
 def _run(step, k, n, args):
     print(f"\n[{k}/{n}] {step}：python {' '.join(args)}", flush=True)
     t = time.time()
-    r = subprocess.run([sys.executable] + args, cwd=env.ROOT, env=dict(os.environ))
+    r = subprocess.run([sys.executable] + args, cwd=env.DATA,
+                       env=dict(os.environ, PYTHONPATH=os.pathsep.join(
+                           p for p in (env.ROOT, os.environ.get("PYTHONPATH")) if p)))
     if r.returncode != 0:
         raise UserError(f"“{step}”这一步失败了（退出码 {r.returncode}），上面是它的输出。",
                         "常见原因：GPU 显存不够（换一张空闲的卡：CUDA_VISIBLE_DEVICES=1）、"
@@ -340,7 +342,7 @@ def cmd_profile(a, extra, cwd):
         raise UserError("要给 --pdfs（作业 PDF 所在文件夹）或 --sheet（填好的收集单）。", "holograph profile -h 看例子。")
     d = f"data/p3/{name}"
     if os.path.isdir(d) and os.listdir(d) and not a.force:
-        raise UserError(f"已经有叫 “{name}” 的档案（{env.ROOT}/{d}）。",
+        raise UserError(f"已经有叫 “{name}” 的档案（{env.DATA}/{d}）。",
                         "换个名字，或者加 --force 覆盖重建。")
     env.need_gpu("建字迹档案")
     env.need_sdt()
@@ -402,7 +404,7 @@ def cmd_profile(a, extra, cwd):
         _run("建档并校准", k, n, ["-m", "p11.build", "--export", export, "--name", name, "--mode", a.mode])
     if not env.profile_ready(d):
         raise UserError(f"建档的步骤跑完了，但 {d} 里没有 kit.pkl / gen.pkl。", "看上面的输出找原因。")
-    print(f"\n档案 “{name}” 建好了，共用时 {(time.time() - t0) / 60:.1f} 分钟，在 {env.ROOT}/{d}。\n"
+    print(f"\n档案 “{name}” 建好了，共用时 {(time.time() - t0) / 60:.1f} 分钟，在 {env.DATA}/{d}。\n"
           f"写作业：holograph render 作业.md --hand {name}\n"
           f"不想要了就删掉 {d}" + (f" 和 data/p11/export/{name}" if os.path.isdir(f"data/p11/export/{name}") else "") + "。")
 
@@ -419,7 +421,7 @@ def heic_to_jpg(files, name):
     except ImportError:
         raise UserError("有 HEIC 格式的照片，要先装 pillow-heif 才能读。",
                         "pip install -e .[photo]，或者在手机上把照片导出成 JPG。")
-    tmp = os.path.join(env.ROOT, "tmp", "sheet_photos", name)
+    tmp = os.path.join(env.DATA, "tmp", "sheet_photos", name)
     os.makedirs(tmp, exist_ok=True)
     out = []
     for f in files:
@@ -528,11 +530,11 @@ def cmd_download(a, extra, cwd):
             if bad:
                 raise UserError(f"数据包里有不该有的路径：{bad[:3]}", "换一个来源重新下载。")
             if sys.version_info >= (3, 12):
-                t.extractall(env.ROOT, filter="data")
+                t.extractall(env.DATA, filter="data")
             else:
-                t.extractall(env.ROOT)
+                t.extractall(env.DATA)
         n = len([p for p in env.presets() if p[2]])
-        print(f"好了：{n} 套预设字迹已装到 {os.path.join(env.ROOT, 'data/p3')}。\n"
+        print(f"好了：{n} 套预设字迹已装到 {os.path.join(env.DATA, 'data/p3')}。\n"
               f"试试：holograph render tests/courses/prob_zh.md --hand preset:neat --look pdf photo --out out/prob")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
